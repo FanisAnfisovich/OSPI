@@ -471,7 +471,533 @@ class UPSD:
 
         pass
 
+class OSPI1:
+    import math
+    import pandas as pd
 
+    def ln(x):
+        x = math.log(x)
+        return x
+
+    def sqrt(x):
+        x = math.sqrt(x)
+        return x
+
+    def cos(x):
+        x = math.cos(x)
+        return x
+
+    def sin(x):
+        x = math.sin(x)
+        return x
+
+    def th(x):
+        x = math.tanh(x)
+        return x
+
+    def get_h_pi(m_0, E, phi_mass):
+        h_pi = list()
+        for j in range(len(E)):
+            mass = list()
+            for i in range(len(phi_mass)):
+                mass.append((1 - m_0) * (1 - E[j] * math.cos(phi_mass[i])))
+            h_pi.append(mass)
+        return (h_pi)
+
+    def get_P_p_(P_mass, phi_mass, KP1, KP2, E):
+        P_p_ = list()
+
+        for j in range(len(E)):
+            mass = 0
+            for i in range(len(phi_mass)):
+                mass = mass + P_mass[j][i] * math.cos(phi_mass[i])
+            mass = mass * KP1 * KP2
+            P_p_.append(mass)
+        return (P_p_)
+
+    def get_P_p(mu_1, omega, R, theta_p, B, delta, P_p_):
+        P_p = list()
+
+        for j in range(len(P_p_)):
+            P_p.append(mu_1 * omega * R ** 3 * theta_p ** 2 * B * P_p_[j] / delta ** 2)
+
+        return (P_p)
+
+    def get_h_pi_(m_0, phi_mass, E_):
+        mass = list()
+
+        for j in range(len(phi_mass)):
+            mass.append((1 - m_0) * (1 - E_ * math.cos(phi_mass[j])))
+
+        return (mass)
+
+    def get_X_hpi(h_pi_, X_delta):
+        mass = list()
+
+        for j in range(len(h_pi_)):
+            mass.append(X_delta / h_pi_[j] ** 2)
+
+        return (mass)
+
+    d = 0.065
+    B = 0.03
+    theta_p = 60
+    H = 0.015
+    theta_p_ = 0.5
+    z_p = 5
+    delta = 0.000085
+    h_p0 = 0.000065
+    B_1 = 0.015
+    B_2 = 0.008
+    n = 10500
+    delta_p = 0.146 * 10 ** 6
+    t_0 = 40
+    delta_t = 20
+    F = 2500
+    R = 0.0325
+
+    theta_p = theta_p * math.pi / 180
+    theta_mp = (2 * math.pi / z_p) - theta_p
+    m_0 = 1 - h_p0 / delta
+    omega = math.pi * n / 30
+    lamda = d * theta_p / B
+    lamda_0 = B / d
+    KP1 = 2 - 0.5 * lamda
+    KP2 = 0.65 + 0.7 * lamda_0
+
+    t_1 = t_0 + delta_t
+    t_12 = t_1
+    t_k = t_1 + 30
+
+    mu_1 = 0.0187
+    mu_k = 0.0068
+
+    beta = (1 / (t_k - t_1)) * ln(mu_1 / mu_k)
+
+    c_1 = 1821
+    p_1 = 874
+
+    X_delta = beta * mu_1 * omega * R ** 2 * theta_p / (c_1 * p_1 * delta ** 2)
+
+    phi_mass = list()
+
+    for i in range(1, 6):
+        phi_mass.append((2 * math.pi / 5) * (i - 1))
+
+    E_max = 1 / cos(phi_mass[0]) * (1 - 0.05 / (1 - m_0))
+    E_pr = 1 / cos(phi_mass[0]) * (1 - 1 / (1 - m_0) * sqrt((X_delta / 10)))
+    E_d = min(E_max, E_pr)
+
+    alpha_F = 0.9
+    P_1_ = alpha_F * F * delta ** 2 / (cos(phi_mass[0]) * mu_1 * omega * R ** 3 * theta_p ** 2 * B * KP1 * KP2)
+
+    h_p1_z = 0.314
+
+    m_1 = 1 - h_p1_z
+
+    E = (m_1 - m_0) / (cos(phi_mass[0]) * (1 - m_0))
+    E = round(E, 1)
+    E_i = list()
+    E_i.append(E - 0.1)
+    E_i.append(E)
+    E_i.append(E + 0.1)
+
+    h_pi = get_h_pi(m_0, E_i, phi_mass)
+
+    P_mass = [[0.5266, 0.1312, 0, 0, 0.1312], [0.8705, 0.1452, 0, 0, 0.1452], [1.2596, 0.1588, 0, 0, 0.1588]]
+
+    P_p_ = get_P_p_(P_mass, phi_mass, KP1, KP2, E_i)
+    P_p = get_P_p(mu_1, omega, R, theta_p, B, delta, P_p_)
+
+    E_z = 0.59  # ИЗ ГРАФИКА 3.14
+
+    h_pi_z = get_h_pi_(m_0, phi_mass, E_z)
+    X_hpi_z = get_X_hpi(h_pi_z, X_delta)
+
+    N_i_ = [0.6439, 0.8811, 0.9635, 0.9635, 0.8811]
+    N_gd_ = 0
+    i = 0
+    for i in range(len(N_i_)):
+        N_gd_ = N_gd_ + N_i_[i] / h_pi_z[i]
+
+    N_gd = mu_1 * omega ** 2 * R ** 3 * theta_p * B * N_gd_ / delta
+
+    Re_mp = omega * R * H * p_1 / mu_1
+    N_mp = 0.03 * mu_1 * omega ** 2 * R ** 3 * theta_mp * B * z_p * Re_mp ** 0.75 / H
+
+    delta_1 = 0.005 * R
+    delta_delta = 0.05 * 10 ** -3
+    delta_0 = 0.05 * 10 ** -3 * round(delta_1 / delta_delta)
+    delta_0 = round(delta_0, 10)
+    delta_11 = round(delta_0 - delta_delta, 7)
+    delta_12 = delta_0
+    delta_13 = round((delta_12 + delta_delta), 7)
+    delta_1i = [delta_11, delta_12, delta_13]
+
+    N_y_i = list()
+    i = 0
+    for i in range(3):
+        N_y_i.append(2 * math.pi * R ** 3 * omega ** 2 * mu_1 * ((B_1 + B_2) / delta_1i[i]))
+
+    N_summ_i = list()
+    i = 0
+    for i in range(3):
+        N_summ_i.append(N_gd + N_mp + N_y_i[i])
+
+    Q_i = list()
+    for i in range(3):
+        Q_i.append(math.pi * R * delta_p * delta_1i[i] ** 3 * (1 / B_1 + 1 / B_2) * (1 + 1.5 * E_z ** 2) / (6 * mu_1))
+
+    delta_t_1i = list()
+    for i in range(3):
+        delta_t_1i.append(N_summ_i[i] / (c_1 * p_1 * Q_i[i]))
+
+    delta_z = 0.13 * 10 ** -3
+    Q_z = 0.8509 * 10 ** -4
+    N_y_z = 861
+    N_summ_z = 2842
+
+    X_hp1_z = 0.6761
+    t_max1_ = 1.2873  # ИЗ ТАБЛИЦЫ 3.19
+
+    t_max = t_1 + X_hp1_z * t_max1_ / beta
+    m_i_z = 1 - h_p1_z
+
+    h_min_ = 0.2687  # ИЗ ТАБЛИЦЫ 3.16
+
+    h_min = h_min_ * delta
+
+    E_1 = E_z - 0.02
+    E_2 = E_z + 0.02
+
+    h_p1i_ = get_h_pi_(m_0, phi_mass, E_1)
+    P_1i_ = [0.7563, 0.1411, 0, 0, 0.1411]
+
+    h_p2i_ = get_h_pi_(m_0, phi_mass, E_2)
+    P_2i_ = [0.9083, 0.1466, 0, 0, 0.1466]
+
+    KS_i = list()
+    for i in range(z_p):
+        KS_i.append(abs((P_2i_[i] - P_1i_[i]) / (h_p2i_[i] - h_p1i_[i])))
+
+    KS = 0.5 * (KS_i[0] + KS_i[1] + KS_i[2] + KS_i[3] + KS_i[4])
+
+    i = 0
+    KSX = 0
+    for i in range(z_p):
+        KSX = KSX + KS_i[i] * cos(math.pi / 2 - phi_mass[i]) ** 2
+
+    i = 0
+    KSY = 0
+    for i in range(z_p):
+        KSY = KSY + KS_i[i] * cos(0 - phi_mass[i]) ** 2
+
+    C = KS * mu_1 * omega * theta_p ** 2 * B * R ** 3 * KP1 * KP2 / delta ** 3
+    C_x = KSX * mu_1 * omega * theta_p ** 2 * B * R ** 3 * KP1 * KP2 / delta ** 3
+    C_y = KSY * mu_1 * omega * theta_p ** 2 * B * R ** 3 * KP1 * KP2 / delta ** 3
+
+    E_z = E_2
+    t_max_i_ = [1.2873, 1.7282, 1.9166, 1.9166, 1.7282]  # ИЗ ТАБЛИЦЫ 3.19
+
+    t_max_i = list()
+    i = 0
+    for i in range(len(t_max_i_)):
+        t_max_i.append(t_1 + X_hpi_z[i] * t_max_i_[i] / beta)
+
+    mu_max_i = [0.00788, 0.01354, 0.01656, 0.01656, 0.01354]  # ПО ПРИЛОЖЕНИЮ 1
+
+    mu_avg_i = list()
+    i = 0
+    for i in range(len(mu_max_i)):
+        mu_avg_i.append(0.5 * (mu_1 + mu_max_i[i]))
+
+    KD_i = list()
+    i = 0
+    for i in range(len(mu_avg_i)):
+        KD_i.append(mu_avg_i[i] / (h_pi_z[i]) ** 3)
+
+    KD = 0.5 * (KD_i[0] + KD_i[1] + KD_i[2] + KD_i[3] + KD_i[4])
+
+    i = 0
+    KDX = 0
+    for i in range(z_p):
+        KDX = KDX + KD_i[i] * cos(math.pi / 2 - phi_mass[i]) ** 2
+
+    i = 0
+    KDY = 0
+    for i in range(z_p):
+        KDY = KDY + KD_i[i] * cos(0 - phi_mass[i]) ** 2
+
+    K = KD * B * R ** 3 * theta_p ** 3 * (1 - 0.315 * lamda * th(math.pi / lamda)) / delta ** 3
+
+    K_x = KDX * B * R ** 3 * theta_p ** 3 * (1 - 0.315 * lamda * th(math.pi / lamda)) / delta ** 3
+    K_y = KDY * B * R ** 3 * theta_p ** 3 * (1 - 0.315 * lamda * th(math.pi / lamda)) / delta ** 3
+
+class OSPI2:
+    def ln(x):
+        x = math.log(x)
+        return x
+
+    def sqrt(x):
+        x = math.sqrt(x)
+        return x
+
+    def cos(x):
+        x = math.cos(x)
+        return x
+
+    def sin(x):
+        x = math.sin(x)
+        return x
+
+    def th(x):
+        x = math.tanh(x)
+        return x
+
+    def get_phi_p_i():
+        phi_p_i = list()
+        mass = list()
+        for i in range(3):
+            mass = list()
+            for j in range(5):
+                mass.append(math.pi * ((j + 1) * 2 - 1) / 5)
+            phi_p_i.append(mass)
+        return phi_p_i
+
+    def get_E_max(phi_p_i, m_0):
+        E_max = list()
+        for i in range(len(phi_p_i)):
+            E_max.append(1 / math.cos(phi_p_i[i][0]) * (1 - 0.05 / (1 - m_0)))
+        return E_max
+
+    def get_E_pr(phi_p_i, m_0, X_delta):
+        E_pr = list()
+        for i in range(len(phi_p_i)):
+            E_pr.append(1 / math.cos(phi_p_i[i][0]) * (1 - 1 / (1 - m_0) * sqrt(X_delta[i] / 10)))
+        return E_pr
+
+    def get_h_pi_(m_0, E, phi_mass):
+        h_pi = list()
+        for j in range(3):
+            mass = list()
+            for i in range(5):
+                mass.append((1 - m_0) * (1 - E * math.cos(phi_mass[j][i])))
+            h_pi.append(mass)
+        return (h_pi)
+
+    def get_X_hpi(h_pi_, X_delta):
+
+        X_hpi = list()
+        for i in range(len(X_delta)):
+            mass = list()
+            for j in range(len(h_pi_[0])):
+                mass.append(X_delta[i] / h_pi_[i][j] ** 2)
+            X_hpi.append(mass)
+        return (X_hpi)
+
+    def get_N_gd_(N_i_, h_pi_):
+        mass = list()
+        for i in range(len(N_i_)):
+            N_gd_ = 0
+            for j in range(len(h_pi_[0])):
+                N_gd_ = N_gd_ + N_i_[i][j] / h_pi_[i][j]
+            mass.append(N_gd_)
+        return mass
+
+    d = 0.075
+    B = 0.034
+    theta_p = 60
+    H = 0.0175
+    theta_p_ = 0.6
+    z_p = 5
+    delta = 0.00008
+    h_p0 = 0.00008
+    B_1 = 0.02
+    B_2 = 0.01
+    delta_1 = 0.00013
+    delta_2 = 0.00013
+    n = 9000
+    delta_p = 0.146 * 10 ** 6
+    t_0 = 40
+    PRF = 1
+    PRU = 0
+
+    theta_p = theta_p * math.pi / 180
+    theta_mp = (2 * math.pi / z_p) - theta_p
+    m_0 = 1 - h_p0 / delta
+    omega = math.pi * n / 30
+    lamda = d * theta_p / B
+    lamda_0 = B / d
+    R = 0.5 * d
+    KP1 = 2 - 0.5 * lamda
+    KP2 = 1
+    delta_t = [10, 20, 30]
+    i = 0
+    t_1 = list()
+    t_k = list()
+    for i in range(len(delta_t)):
+        t_1.append(t_0 + delta_t[i])
+        t_k.append(t_1[i] + 30)
+
+    mu_1 = [0.019, 0.013, 0.00918]
+    mu_k = [0.00672, 0.00507, 0.004]
+
+    i = 0
+    beta = list()
+    for i in range(len(mu_k)):
+        beta.append(ln(mu_1[i] / mu_k[i]) / (t_k[i] - t_1[i]))
+    c_1 = [1950, 1998, 2029]
+    p_1 = [870, 864, 858]
+
+    i = 0
+    X_delta = list()
+    for i in range(len(c_1)):
+        X_delta.append(beta[i] * mu_1[i] * omega * R ** 2 * theta_p / (c_1[i] * p_1[i] * delta ** 2))
+
+    phi_p_i = get_phi_p_i()
+    E_max = get_E_max(phi_p_i, m_0)
+
+    E_pr = get_E_pr(phi_p_i, m_0, X_delta)
+    E_pr_min = min(E_pr)
+    E_max_min = min(E_max)
+    E_d = min(E_pr_min, E_max_min)
+
+    E_dm = 1.1
+
+    E = 0.5
+
+    h_pi_ = get_h_pi_(m_0, E, phi_p_i)
+    X_hpi = get_X_hpi(h_pi_, X_delta)
+
+    N_i_ = [[0.91, 1.045, 1.065, 1.045, 0.910], [0.982, 1.064, 1.076, 1.064, 0.982],
+            [1.0248, 1.0756, 1.0831, 1.0756, 1.0248]]
+    N_gd_ = get_N_gd_(N_i_, h_pi_)
+
+    i = 0
+    N_gd = list()
+    Re_mp = list()
+    N_mp = list()
+    N_y = list()
+    N_summ = list()
+    Q = list()
+    delta_t = list()
+    for i in range(len(N_gd_)):
+        N_gd.append(mu_1[i] * omega ** 2 * R ** 3 * theta_p * B * N_gd_[i] / delta)
+        Re_mp.append(omega * R * H * p_1[i] / mu_1[i])
+        N_mp.append(0.03 * mu_1[i] * omega ** 2 * R ** 3 * theta_mp * B * z_p * Re_mp[i] ** 0.75 / H)
+
+        N_y.append(2 * math.pi * R ** 3 * omega ** 2 * mu_1[i] * (B_1 / delta_1 + B_2 / delta_2))
+        N_summ.append(N_gd[i] + N_mp[i] + N_y[i])
+
+        Q.append(math.pi * R * delta_p * (delta_1 ** 3 / B_1 + delta_2 ** 3 / B_2) * (1 + 1.5 * E ** 2) / (6 * mu_1[i]))
+
+        delta_t.append(N_summ[i] / (c_1[i] * p_1[i] * Q[i]))
+
+    delta_t_z = 17.7  # РИСУНОК 3.16
+    t_1_z = t_0 + delta_t_z
+    t_k = t_1_z + 30
+    t_2 = t_1_z
+
+    mu_1 = 0.0142
+    mu_k = 0.0054
+    c_1 = 1987
+    p_1 = 865.4
+
+    beta = 1 / (t_k - t_1_z) * ln(mu_1 / mu_k)
+    X_delta = list()
+    X_delta.append(beta * mu_1 * omega * R ** 2 * theta_p / (c_1 * p_1 * delta ** 2))
+
+    X_hpi = get_X_hpi(h_pi_, X_delta)
+    N_i_ = [0.968, 1.0604, 1.0737, 1.0604, 0.968]
+    N_gd_ = 0
+    i = 0
+    for i in range(len(N_i_)):
+        N_gd_ = N_gd_ + N_i_[i] / h_pi_[0][i]
+
+    N_gd = mu_1 * omega ** 2 * R ** 3 * theta_p * B * N_gd_ / delta
+
+    Re_mp = (omega * R * H * p_1 / mu_1)
+    N_mp = (0.03 * mu_1 * omega ** 2 * R ** 3 * theta_mp * B * z_p * Re_mp ** 0.75 / H)
+
+    N_y = 2 * math.pi * R ** 3 * omega ** 2 * mu_1 * (B_1 / delta_1 + B_2 / delta_2)
+
+    N_summ = (N_gd + N_mp + N_y)
+    Q = math.pi * R * delta_p * (delta_1 ** 3 / B_1 + delta_2 ** 3 / B_2) * (1 + 1.5 * E ** 2) / (6 * mu_1)
+
+    delta_t_zz = 17.76  # НЕ ПОНЯЛ КАК РАСЧИТЫВАЕТСЯ
+
+    P_i_ = [0.5292, 0.1458, 0.048, 0.1458, 0.5292]
+
+    i = 0
+    P_p_ = 0
+    for i in range(len(P_i_)):
+        P_p_ = P_p_ + KP1 * KP2 * P_i_[i] * cos(phi_p_i[0][i])
+
+    P_p = mu_1 * omega * R ** 3 * theta_p ** 2 * B * P_p_ / delta ** 2
+    t_max_ = 2.5972
+    t_max = t_1_z + X_hpi[0][0] * t_max_ / beta
+    m_1 = 1 - h_pi_[0][0]
+
+    h_min_ = 0.3194
+    h_min = h_min_ * delta
+
+    E_1 = E - 0.02
+    E_2 = E + 0.02
+
+    h_p1i_ = get_h_pi_(m_0, E_1, phi_p_i)[0]
+    P_1i_ = [0.5067, 0.148, 0.0528, 0.148, 0.5067]
+
+    h_p2i_ = get_h_pi_(m_0, E_2, phi_p_i)[0]
+    P_2i_ = [0.5632, 0.1437, 0.0432, 0.1437, 0.5632]
+
+    KS_i = list()
+    for i in range(z_p):
+        KS_i.append(abs((P_2i_[i] - P_1i_[i]) / (h_p2i_[i] - h_p1i_[i])))
+
+    KS = 0.5 * (KS_i[0] + KS_i[1] + KS_i[2] + KS_i[3] + KS_i[4])
+
+    i = 0
+    KSX = 0
+    for i in range(z_p):
+        KSX = KSX + KS_i[i] * cos(math.pi / 2 - phi_p_i[0][i]) ** 2
+
+    i = 0
+    KSY = 0
+    for i in range(z_p):
+        KSY = KSY + KS_i[i] * cos(0 - phi_p_i[0][i]) ** 2
+
+    C = KS * mu_1 * omega * theta_p ** 2 * B * R ** 3 * KP1 * KP2 / delta ** 3
+    C_x = KSX * mu_1 * omega * theta_p ** 2 * B * R ** 3 * KP1 * KP2 / delta ** 3
+    C_y = KSY * mu_1 * omega * theta_p ** 2 * B * R ** 3 * KP1 * KP2 / delta ** 3
+
+    t_max_i_ = [2.5972, 2.8928, 2.935, 2.8928, 2.5972]  # ИЗ ТАБЛИЦЫ 3.19
+
+    t_max_i = list()
+    i = 0
+    for i in range(len(t_max_i_)):
+        t_max_i.append(t_1_z + X_hpi[0][i] * t_max_i_[i] / beta)
+
+    mu_max_i = [0.00896, 0.0124, 0.013, 0.0124, 0.00896]
+    mu_avg_i = list()
+    KD_i = list()
+    i = 0
+    for i in range(len(mu_max_i)):
+        mu_avg_i.append(0.5 * (mu_1 + mu_max_i[i]))
+        KD_i.append(mu_avg_i[i] / (h_pi_[0][i]) ** 3)
+
+    KD = 0.5 * (KD_i[0] + KD_i[1] + KD_i[2] + KD_i[3] + KD_i[4])
+
+    i = 0
+    KDX = 0
+    KDY = 0
+    for i in range(z_p):
+        KDX = KDX + KD_i[i] * cos(math.pi / 2 - phi_p_i[0][i]) ** 2
+        KDY = KDY + KD_i[i] * cos(0 - phi_p_i[0][i]) ** 2
+
+    K = KD * B * R ** 3 * theta_p ** 3 * (1 - 0.315 * lamda * th(math.pi / lamda)) / delta ** 3
+
+    K_x = KDX * B * R ** 3 * theta_p ** 3 * (1 - 0.315 * lamda * th(math.pi / lamda)) / delta ** 3
+    K_y = KDY * B * R ** 3 * theta_p ** 3 * (1 - 0.315 * lamda * th(math.pi / lamda)) / delta ** 3
 
 
 
